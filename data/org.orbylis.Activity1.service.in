@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.orbylis.Activity1
+Exec=@libexecdir@/orbylis-activityd
+SystemdService=orbylis-activityd.service

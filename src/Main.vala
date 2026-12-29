@@ -1,15 +1,15 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later
- * SPDX-FileCopyrightText: 2026 Oculus Desktop Project
+ * SPDX-FileCopyrightText: 2026 Orbylis Desktop Project
  */
 
-/* The account's activity history. The database is also readable with SPARQL on com.oculusdesktop.Activity1.Store,
+/* The account's activity history. The database is also readable with SPARQL on org.orbylis.Activity1.Store,
  * from a connection of its own: a sandboxed app allowed to talk to the service's name can't reach it through it. */
 namespace Activity {
     private const uint PRUNE_SECONDS = 6 * 60 * 60;
 
     private static string private_dir (string base_dir) {
-        var path = Path.build_filename (base_dir, "oculus-activity");
+        var path = Path.build_filename (base_dir, "orbylis-activity");
         DirUtils.create_with_parents (path, 0700);
         return path;
     }
@@ -39,15 +39,15 @@ namespace Activity {
             );
             var endpoint = new Tracker.EndpointDBus (store.connection, store_bus, null);
             endpoint.readonly = true;
-            GLib.Bus.own_name_on_connection (store_bus, "com.oculusdesktop.Activity1.Store", BusNameOwnerFlags.NONE);
+            GLib.Bus.own_name_on_connection (store_bus, "org.orbylis.Activity1.Store", BusNameOwnerFlags.NONE);
 
             var settings = new Settings (state);
             var family = new Family (state);
             var recent = new Recent (File.new_for_path (Environment.get_user_data_dir ()),
                                      File.new_for_path (Environment.get_home_dir ()), state);
             var service = new Service (bus, store, settings, family, recent);
-            bus.register_object ("/com/oculusdesktop/Activity1", service);
-            GLib.Bus.own_name_on_connection (bus, "com.oculusdesktop.Activity1", BusNameOwnerFlags.NONE, null, () => {
+            bus.register_object ("/org/orbylis/Activity1", service);
+            GLib.Bus.own_name_on_connection (bus, "org.orbylis.Activity1", BusNameOwnerFlags.NONE, null, () => {
                 status = 1;
                 loop.quit ();
             });
@@ -64,7 +64,7 @@ namespace Activity {
             });
             loop.run ();
         } catch (GLib.Error e) {
-            printerr ("oculus-activityd: %s\n", e.message);
+            printerr ("orbylis-activityd: %s\n", e.message);
             return 1;
         }
         return status;

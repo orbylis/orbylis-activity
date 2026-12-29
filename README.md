@@ -1,7 +1,7 @@
-# oculus-activity
+# orbylis-activity
 
-The account's activity history on Oculus Desktop: what was watched, visited and opened, by which app and when.
-It replaces Zeitgeist. `oculus-activityd` is a per-user D-Bus service (`com.oculusdesktop.Activity1`) over a
+The account's activity history on Orbylis Desktop: what was watched, visited and opened, by which app and when.
+It replaces Zeitgeist. `orbylis-activityd` is a per-user D-Bus service (`org.orbylis.Activity1`) over a
 TinySPARQL database, and keeps 28 days.
 
 ## Recording
@@ -12,17 +12,17 @@ naming the app it acts for). The time is the service's; a sandboxed app is named
 
 Files that apps add to GTK's recently used list are recorded without the app doing anything.
 
-A Flatpak app needs `--talk-name=com.oculusdesktop.Activity1`, and gets only `Record` and `GetMine`.
+A Flatpak app needs `--talk-name=org.orbylis.Activity1`, and gets only `Record` and `GetMine`.
 
 ## Reading
 
 `GetMine`, and for programs outside a sandbox `GetEvents`, `GetPopular`, `Search`, `GetState`, `Clear (from, to)`,
 `GetExcluded` and `SetExcluded`. The database is also served read-only with SPARQL as
-`com.oculusdesktop.Activity1.Store`.
+`org.orbylis.Activity1.Store`.
 
 ## Supervised accounts
 
-With `oculus-family`, a supervised account's history is on unless the parent turns it off from their own device; the
+With `orbylis-family`, a supervised account's history is on unless the parent turns it off from their own device; the
 account can't turn it off, clear it or leave apps out, and the parent gets a copy that it can't delete. The log here
 is in the account's own folder: someone with a terminal in that account can delete it or stop the service.
 

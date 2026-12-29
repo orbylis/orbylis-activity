@@ -5,8 +5,8 @@ After=graphical-session.target
 
 [Service]
 Type=dbus
-BusName=com.oculusdesktop.Activity1
-ExecStart=@libexecdir@/oculus-activityd
+BusName=org.orbylis.Activity1
+ExecStart=@libexecdir@/orbylis-activityd
 Restart=on-failure
 
 [Install]

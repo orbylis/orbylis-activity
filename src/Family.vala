@@ -1,14 +1,14 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later
- * SPDX-FileCopyrightText: 2026 Oculus Desktop Project
+ * SPDX-FileCopyrightText: 2026 Orbylis Desktop Project
  */
 
 /* The family service, where installed: whether a parent supervises this account, what they chose, and their copy of
  * what was done. The last answer is remembered, so that stopping that service does not lift supervision. */
 namespace Activity {
     public class Family : Object {
-        private const string NAME = "com.oculusdesktop.Family1";
-        private const string PATH = "/com/oculusdesktop/Family1";
+        private const string NAME = "org.orbylis.Family1";
+        private const string PATH = "/org/orbylis/Family1";
 
         private DBusConnection? bus = null;
         private string state_path;

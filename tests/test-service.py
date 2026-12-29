@@ -51,7 +51,7 @@ def run_inner(name):
 
 
 FAMILY_XML = """
-<node><interface name="com.oculusdesktop.Family1">
+<node><interface name="org.orbylis.Family1">
   <method name="GetActivityState"><arg type="b" direction="out"/><arg type="b" direction="out"/></method>
   <method name="ReportActivity"><arg type="a{sv}" direction="in"/></method>
   <signal name="ActivityStateChanged"/>
@@ -77,9 +77,9 @@ class ServiceTest(unittest.TestCase):
                 self.reports.append(args.unpack()[0])
                 invocation.return_value(None)
 
-        registered = self.bus.register_object("/com/oculusdesktop/Family1", node.interfaces[0], call)
+        registered = self.bus.register_object("/org/orbylis/Family1", node.interfaces[0], call)
         self.addCleanup(self.bus.unregister_object, registered)
-        owned = Gio.bus_own_name_on_connection(self.bus, "com.oculusdesktop.Family1", Gio.BusNameOwnerFlags.NONE)
+        owned = Gio.bus_own_name_on_connection(self.bus, "org.orbylis.Family1", Gio.BusNameOwnerFlags.NONE)
         self.addCleanup(Gio.bus_unown_name, owned)
         self.spin(0.2)
         self.daemon = subprocess.Popen([BINARY])
@@ -87,7 +87,7 @@ class ServiceTest(unittest.TestCase):
         for _ in range(100):
             self.spin(0.1)
             if self.bus.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
-                                 "NameHasOwner", GLib.Variant("(s)", ("com.oculusdesktop.Activity1",)),
+                                 "NameHasOwner", GLib.Variant("(s)", ("org.orbylis.Activity1",)),
                                  None, 0, -1, None).unpack()[0]:
                 break
         self.spin(0.5)
@@ -104,10 +104,10 @@ class ServiceTest(unittest.TestCase):
             context.iteration(False)
             time.sleep(0.01)
 
-    def call(self, method, parameters=None, name="com.oculusdesktop.Activity1"):
+    def call(self, method, parameters=None, name="org.orbylis.Activity1"):
         # Asynchronous, so that the stand-in in this process can answer meanwhile
         result = []
-        self.bus.call(name, "/com/oculusdesktop/Activity1", "com.oculusdesktop.Activity1", method, parameters,
+        self.bus.call(name, "/org/orbylis/Activity1", "org.orbylis.Activity1", method, parameters,
                       None, 0, 10000, None, lambda bus, res: result.append(res))
         while not result:
             self.GLib.MainContext.default().iteration(True)
@@ -203,7 +203,7 @@ class ServiceTest(unittest.TestCase):
     def test_4_supervised(self):
         self.supervised, self.parent_on = True, True
         self.privacy("remember-recent-files", False)
-        self.bus.emit_signal(None, "/com/oculusdesktop/Family1", "com.oculusdesktop.Family1",
+        self.bus.emit_signal(None, "/org/orbylis/Family1", "org.orbylis.Family1",
                              "ActivityStateChanged", None)
         self.spin(1)
         # The parent left it on: it is on again, and stays on when the child turns it off
@@ -223,7 +223,7 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual([(r["title"], r["url"]) for r in self.reports], [("plan.txt", "")])
 
         self.parent_on = False
-        self.bus.emit_signal(None, "/com/oculusdesktop/Family1", "com.oculusdesktop.Family1",
+        self.bus.emit_signal(None, "/org/orbylis/Family1", "org.orbylis.Family1",
                              "ActivityStateChanged", None)
         self.spin(1)
         self.assertFalse(self.privacy("remember-recent-files"))
@@ -232,12 +232,12 @@ class ServiceTest(unittest.TestCase):
     def test_5_no_longer_supervised(self):
         # Supervised first, then not any more
         self.supervised = True
-        self.bus.emit_signal(None, "/com/oculusdesktop/Family1", "com.oculusdesktop.Family1",
+        self.bus.emit_signal(None, "/org/orbylis/Family1", "org.orbylis.Family1",
                              "ActivityStateChanged", None)
         self.spin(1)
         self.assertTrue(self.call("GetState")[1])
         self.supervised = False
-        self.bus.emit_signal(None, "/com/oculusdesktop/Family1", "com.oculusdesktop.Family1",
+        self.bus.emit_signal(None, "/org/orbylis/Family1", "org.orbylis.Family1",
                              "ActivityStateChanged", None)
         self.spin(1)
         self.assertFalse(self.call("GetState")[1])

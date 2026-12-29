@@ -9,7 +9,7 @@ activity_sources = files(
 )
 
 daemon = executable(
-    'oculus-activityd',
+    'orbylis-activityd',
     activity_sources,
     'Main.vala',
     resources,

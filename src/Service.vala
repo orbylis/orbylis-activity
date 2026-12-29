@@ -1,12 +1,12 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later
- * SPDX-FileCopyrightText: 2026 Oculus Desktop Project
+ * SPDX-FileCopyrightText: 2026 Orbylis Desktop Project
  */
 
-/* com.oculusdesktop.Activity1. Any app may record and read back what it recorded; the rest is for programs outside a
+/* org.orbylis.Activity1. Any app may record and read back what it recorded; the rest is for programs outside a
  * sandbox (the desktop's own). */
 namespace Activity {
-    [DBus (name = "com.oculusdesktop.Activity1.Error")]
+    [DBus (name = "org.orbylis.Activity1.Error")]
     public errordomain Error {
         INVALID,
         REFUSED,
@@ -18,7 +18,7 @@ namespace Activity {
         public uint count;
     }
 
-    [DBus (name = "com.oculusdesktop.Activity1")]
+    [DBus (name = "org.orbylis.Activity1")]
     public class Service : Object {
         /* More than a person does in a minute */
         private const int PER_MINUTE = 240;

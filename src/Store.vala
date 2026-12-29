@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later
- * SPDX-FileCopyrightText: 2026 Oculus Desktop Project
+ * SPDX-FileCopyrightText: 2026 Orbylis Desktop Project
  */
 
 /* The TinySPARQL database */
@@ -8,7 +8,7 @@ namespace Activity {
     public class Store : Object {
         public const int DAYS = 28;
 
-        private const string PREFIXES = "PREFIX oa: <http://oculusdesktop.com/ontology/activity#> ";
+        private const string PREFIXES = "PREFIX oa: <http://orbylis.org/ontology/activity#> ";
         private const string EVENT_FIELDS =
             "SELECT ?time ?verb ?kind ?url ?title ?source ?app ?appName ?seconds WHERE { "
             + "?e a oa:ActivityEvent ; oa:time ?time ; oa:verb ?verb ; oa:app ?app ; oa:object ?o . "
@@ -38,7 +38,7 @@ namespace Activity {
             while ((info = files.next_file ()) != null) {
                 copy (nepomuk.get_child (info.get_name ()), directory.get_child (info.get_name ()));
             }
-            copy (File.new_for_uri ("resource:///com/oculusdesktop/Activity1/99-activity.ontology"),
+            copy (File.new_for_uri ("resource:///org/orbylis/Activity1/99-activity.ontology"),
                   directory.get_child ("99-activity.ontology"));
             return directory;
         }

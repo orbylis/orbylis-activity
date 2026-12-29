@@ -1,5 +1,5 @@
 project(
-    'com.oculusdesktop.activity',
+    'org.orbylis.activity',
     'vala', 'c',
     version: '27.0',
     license: 'GPL-3.0-or-later',
