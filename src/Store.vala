@@ -17,11 +17,23 @@ namespace Activity {
             + "OPTIONAL { ?e oa:appName ?appName } OPTIONAL { ?e oa:seconds ?seconds } ";
 
         public Tracker.Sparql.Connection connection { get; private set; }
+        /* The database from before the rename, set aside; see Migration */
+        private File old_copy;
 
         /* `directory` holds the database; `cache` the copy of the ontology it is made from */
         public Store (File directory, File cache) throws GLib.Error {
             var ontology = compose_ontology (cache);
-            connection = Tracker.Sparql.Connection.@new (Tracker.Sparql.ConnectionFlags.NONE, directory, ontology);
+            old_copy = Migration.old_copy (directory);
+            Migration.finish (directory);
+            try {
+                connection = Tracker.Sparql.Connection.@new (Tracker.Sparql.ConnectionFlags.NONE, directory, ontology);
+            } catch (GLib.Error e) {
+                if (!Migration.needed (directory)) {
+                    throw e;
+                }
+                Migration.run (directory, ontology);
+                connection = Tracker.Sparql.Connection.@new (Tracker.Sparql.ConnectionFlags.NONE, directory, ontology);
+            }
         }
 
         /* TinySPARQL takes one directory: Nepomuk's files (part of the library) and ours */
@@ -201,7 +213,21 @@ namespace Activity {
                                + "FILTER (NOT EXISTS { ?e oa:object ?o }) }");
         }
 
+        /* Nothing was written to it since it was set aside, so its date bounds that of everything in it */
+        private void expire_old_copy (int64 now) throws GLib.Error {
+            var database = old_copy.get_child ("meta.db");
+            if (!database.query_exists ()) {
+                return;
+            }
+            var modified = database.query_info (FileAttribute.TIME_MODIFIED, FileQueryInfoFlags.NONE)
+                .get_modification_date_time ();
+            if (modified.to_unix () < now - DAYS * 24 * 60 * 60) {
+                Migration.remove (old_copy);
+            }
+        }
+
         public void prune (int64 now) throws GLib.Error {
+            expire_old_copy (now);
             delete_where ("FILTER (?time < " + literal (now - DAYS * 24 * 60 * 60) + ")", "");
         }
 
@@ -209,11 +235,14 @@ namespace Activity {
             if (app == "") {
                 return;
             }
+            // What is to be forgotten must not live on in the copy set aside
+            Migration.remove (old_copy);
             delete_where ("FILTER (?app = ~app)", app);
         }
 
         /* What was done from `from` up to (not including) `to` */
         public void clear (int64 from, int64 to) throws GLib.Error {
+            Migration.remove (old_copy);
             delete_where ("FILTER (?time >= " + literal (from) + " && ?time < " + literal (to) + ")", "");
         }
     }

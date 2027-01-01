@@ -2,6 +2,7 @@ activity_sources = files(
     'Caller.vala',
     'Event.vala',
     'Store.vala',
+    'Migration.vala',
     'Recent.vala',
     'Settings.vala',
     'Family.vala',

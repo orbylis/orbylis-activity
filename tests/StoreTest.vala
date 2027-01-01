@@ -80,6 +80,97 @@ static void test_popular_search_forget () {
     }
 }
 
+/* A database as it was before the rename: the same ontology under the old address */
+static void make_old_history (File directory) throws GLib.Error {
+    var ontology = File.new_build_filename (root, "old-ontology");
+    ontology.make_directory ();
+    var nepomuk = Tracker.Sparql.get_ontology_nepomuk ();
+    var files = nepomuk.enumerate_children (FileAttribute.STANDARD_NAME, FileQueryInfoFlags.NONE);
+    FileInfo? info;
+    while ((info = files.next_file ()) != null) {
+        nepomuk.get_child (info.get_name ()).copy (ontology.get_child (info.get_name ()), FileCopyFlags.NONE);
+    }
+    var bytes = File.new_for_uri ("resource:///org/orbylis/Activity1/99-activity.ontology").load_bytes ();
+    var text = ((string) bytes.get_data ()).substring (0, (long) bytes.get_size ())
+        .replace ("http://orbylis.org/", "http://oculusdesktop.com/");
+    FileUtils.set_contents (ontology.get_child ("99-activity.ontology").get_path (), text);
+
+    var old = Tracker.Sparql.Connection.@new (Tracker.Sparql.ConnectionFlags.NONE, directory, ontology);
+    old.update ("PREFIX oa: <http://oculusdesktop.com/ontology/activity#> INSERT DATA { "
+                + "<urn:oa:object:a> a oa:ActivityObject, nfo:Video ; oa:kind 'video' ; "
+                + "oa:url 'https://example.org/v' ; oa:title 'A \\'video\\'' ; oa:source 'A channel' . "
+                + "<urn:oa:event:1> a oa:ActivityEvent ; oa:time '2001-09-09T01:46:40Z' ; oa:verb 'watched' ; "
+                + "oa:app 'test.App' ; oa:appName 'Test' ; oa:seconds 12 ; oa:object <urn:oa:object:a> . "
+                + "<urn:oa:event:2> a oa:ActivityEvent ; oa:time '2001-09-09T01:48:20Z' ; oa:verb 'watched' ; "
+                + "oa:app 'other.App' ; oa:seconds 0 ; oa:object <urn:oa:object:a> }");
+    old.close ();
+}
+
+static void test_old_history () {
+    var directory = File.new_build_filename (root, "old", "db");
+    var cache = File.new_build_filename (root, "old", "cache");
+    var old_copy = File.new_build_filename (root, "old", "db-oculus");
+    try {
+        directory.get_parent ().make_directory_with_parents ();
+        make_old_history (directory);
+        var store = new Store (directory, cache);
+        var events = store.list (0, int64.MAX, 10);
+        assert_cmpint (events.length, CompareOperator.EQ, 2);
+        assert_cmpstr (events[0].app, CompareOperator.EQ, "other.App");
+        assert_cmpstr (events[0].app_name, CompareOperator.EQ, "");
+        assert_cmpint64 (events[1].time, CompareOperator.EQ, 1000000000);
+        assert_cmpuint (events[1].seconds, CompareOperator.EQ, 12);
+        assert_cmpstr (events[1].verb, CompareOperator.EQ, "watched");
+        assert_cmpstr (events[1].kind, CompareOperator.EQ, "video");
+        assert_cmpstr (events[1].url, CompareOperator.EQ, "https://example.org/v");
+        assert_cmpstr (events[1].title, CompareOperator.EQ, "A 'video'");
+        assert_cmpstr (events[1].source, CompareOperator.EQ, "A channel");
+        var cursor = store.connection.query ("ASK { <urn:oa:object:a> a nfo:Video }");
+        assert_true (cursor.next () && cursor.get_boolean (0));
+        cursor.close ();
+
+        // Goes on being used, and the next start finds nothing to do
+        store.record (event ("video", "https://example.org/v", "A video", 1000000200));
+        store.connection.close ();
+        assert_true (old_copy.query_exists ());
+        store = new Store (directory, cache);
+        assert_cmpint (store.list (0, int64.MAX, 10).length, CompareOperator.EQ, 3);
+
+        // The copy set aside goes once it is all past keeping
+        var now = new DateTime.now_utc ().to_unix ();
+        store.prune (now);
+        assert_true (old_copy.query_exists ());
+        store.prune (now + (Store.DAYS + 1) * 86400);
+        assert_false (old_copy.query_exists ());
+        store.connection.close ();
+    } catch (GLib.Error e) {
+        error ("%s", e.message);
+    }
+}
+
+/* Forgetting reaches the copy set aside, and a migration stopped between its renames is finished */
+static void test_old_history_forgotten () {
+    var directory = File.new_build_filename (root, "old", "db");
+    var cache = File.new_build_filename (root, "old", "cache");
+    var old_copy = File.new_build_filename (root, "old", "db-oculus");
+    try {
+        directory.get_parent ().make_directory_with_parents ();
+        make_old_history (directory);
+        new Store (directory, cache).connection.close ();
+
+        directory.move (File.new_build_filename (root, "old", "db-new"), FileCopyFlags.NO_FALLBACK_FOR_MOVE);
+        var store = new Store (directory, cache);
+        assert_cmpint (store.list (0, int64.MAX, 10).length, CompareOperator.EQ, 2);
+
+        store.forget_app ("other.App");
+        assert_false (old_copy.query_exists ());
+        assert_cmpint (store.list (0, int64.MAX, 10).length, CompareOperator.EQ, 1);
+        store.connection.close ();
+    } catch (GLib.Error e) {
+        error ("%s", e.message);
+    }
+}
+
 static HashTable<string, Variant> table (string verb, string kind, string url) {
     var values = new HashTable<string, Variant> (str_hash, str_equal);
     values["verb"] = verb;
@@ -287,6 +378,8 @@ int main (string[] args) {
     var store = new TestSuite ("store");
     add (store, "record-and-extend", test_record_and_extend);
     add (store, "popular-search-forget", test_popular_search_forget);
+    add (store, "old-history", test_old_history);
+    add (store, "old-history-forgotten", test_old_history_forgotten);
     TestSuite.get_root ().add_suite ((owned) store);
     var recent = new TestSuite ("recent");
     add (recent, "scan-and-clear", test_recent);
